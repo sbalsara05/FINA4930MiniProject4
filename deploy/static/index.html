@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Underwriting Assistant</title>
+<style>
+  :root {
+    --ink: #1b2430; --muted: #5d6b7a; --line: #dfe4ea; --bg: #f5f7fa; --card: #ffffff;
+    --brand: #1f4e79; --approve: #1e7d4f; --approve-bg: #e7f4ec; --review: #a86400; --review-bg: #fdf3e1;
+    --decline: #b3261e; --decline-bg: #fbe9e7; --risk: #c4472d; --safe: #2f7d5b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { background: var(--brand); color: #fff; padding: 18px 28px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header span { opacity: .8; font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(340px, 440px) 1fr; gap: 20px; padding: 20px 28px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 14px; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+  input[type=number], select { width: 100%; padding: 7px 9px; border: 1px solid #c9d1da; border-radius: 6px; font: inherit; background: #fff; }
+  input:focus, select:focus { outline: 2px solid #9cc0e6; border-color: var(--brand); }
+  .check { display: flex; align-items: center; gap: 8px; padding-top: 20px; font-size: 13px; color: var(--ink); }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  details summary { cursor: pointer; color: var(--brand); font-size: 13px; margin-top: 14px; }
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  button { font: inherit; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--brand); }
+  .primary { background: var(--brand); color: #fff; font-weight: 600; flex: 1; }
+  .secondary { background: #fff; color: var(--brand); }
+  .example-row { display: flex; gap: 8px; align-items: end; margin-bottom: 6px; }
+  .example-row > div { flex: 1; }
+  .placeholder { color: var(--muted); text-align: center; padding: 60px 20px; }
+  .banner { border-radius: 10px; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .banner .dec { font-size: 28px; font-weight: 700; letter-spacing: .02em; }
+  .banner .why { max-width: 640px; font-size: 13px; }
+  .APPROVE { background: var(--approve-bg); color: var(--approve); border: 1px solid #b7dcc6; }
+  .REVIEW { background: var(--review-bg); color: var(--review); border: 1px solid #f0d29c; }
+  .DECLINE { background: var(--decline-bg); color: var(--decline); border: 1px solid #f1bcb6; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  @media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--bg); border-radius: 8px; padding: 12px 14px; }
+  .kpi .v { font-size: 22px; font-weight: 700; }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .kpi .s { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .scale { position: relative; height: 34px; margin: 26px 0 6px; }
+  .scale .bar { position: absolute; top: 12px; left: 0; right: 0; height: 10px; border-radius: 5px; overflow: hidden; display: flex; }
+  .scale .bar div { height: 100%; }
+  .scale .pin { position: absolute; top: 0; width: 2px; height: 34px; background: var(--ink); }
+  .scale .pin span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .scale-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 1100px) { .cols { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dbar { height: 8px; border-radius: 4px; min-width: 2px; }
+  .muted { color: var(--muted); }
+  .notes { font-size: 12px; color: var(--muted); margin: 10px 0 0; padding-left: 18px; }
+  .outcome { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: #eef3f9; font-size: 13px; }
+  .apiurl { margin-top: 14px; font-size: 12px; word-break: break-all; }
+  .apiurl a { color: var(--brand); }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; font-size: 13px; }
+  @media (max-width: 900px) { .facts { grid-template-columns: 1fr; } }
+  .facts b { display: block; font-size: 18px; }
+  .err { background: var(--decline-bg); color: var(--decline); border-radius: 8px; padding: 12px 14px; }
+  .stack > * + * { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Loan Underwriting Assistant</h1>
+  <span>Predicts default &amp; charge-off for a new Lending Club application · XGBoost · no LC grade used</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Applicant</h2>
+    <div class="example-row">
+      <div>
+        <label for="example">Load a real held-out applicant (test period)</label>
+        <select id="example"><option value="">— choose an example —</option></select>
+      </div>
+    </div>
+    <div class="hint">These loans were issued after the training period; the page shows what actually happened.</div>
+    <form id="form" autocomplete="off"></form>
+  </section>
+
+  <section class="stack">
+    <div class="card" id="result"><div class="placeholder">Fill in the application and press <b>Score application</b>.</div></div>
+    <div class="card">
+      <h2>About the model</h2>
+      <div class="facts" id="facts"><span class="muted">Loading…</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const API = (new URLSearchParams(location.search).get('api') || '').replace(/\/$/, '');   // blank = same server
+const $ = s => document.querySelector(s);
+const pct = (x, d = 1) => (100 * x).toFixed(d) + '%';
+const usd = x => '$' + Math.round(x).toLocaleString();
+let FIELDS = {}, EXAMPLES = [], CURRENT_EXAMPLE = null, MODEL = null;
+
+async function getJSON(path, opts) {
+  const r = await fetch(API + path, opts);
+  const body = await r.json().catch(() => ({ error: 'The API did not return JSON (HTTP ' + r.status + ').' }));
+  if (!r.ok) throw new Error(body.error || ('HTTP ' + r.status));
+  return body;
+}
+
+function inputFor(key, f) {
+  const id = 'f_' + key;
+  if (f.type === 'bool')
+    return `<div class="check"><input type="checkbox" id="${id}" name="${key}" ${f.default ? 'checked' : ''}><label for="${id}" style="margin:0;color:inherit">${f.label}</label></div>`;
+  let ctl;
+  if (f.type === 'choice') {
+    ctl = `<select id="${id}" name="${key}">` + Object.entries(f.choices).map(([v, t]) =>
+      `<option value="${v}" ${String(v) === String(f.default) ? 'selected' : ''}>${t}</option>`).join('') + '</select>';
+  } else {
+    const step = f.type === 'int' ? 1 : 'any';
+    ctl = `<input type="number" id="${id}" name="${key}" step="${step}" min="${f.min}" max="${f.max}" value="${f.default ?? ''}" ${f.optional ? 'placeholder="blank = none"' : 'required'}>`;
+  }
+  const unit = f.unit ? ` (${f.unit})` : '';
+  return `<div><label for="${id}">${f.label}${unit}</label>${ctl}${f.help ? `<div class="hint">${f.help}</div>` : ''}</div>`;
+}
+
+function buildForm() {
+  const sections = {}, advanced = [];
+  for (const [k, f] of Object.entries(FIELDS)) {
+    if (f.advanced) { advanced.push([k, f]); continue; }
+    (sections[f.section] ||= []).push([k, f]);
+  }
+  let html = '';
+  for (const [name, items] of Object.entries(sections))
+    html += `<h3>${name}</h3><fieldset class="grid2">${items.map(([k, f]) => inputFor(k, f)).join('')}</fieldset>`;
+  html += `<details><summary>More credit-file fields (usually 0)</summary><fieldset class="grid2" style="margin-top:10px">${advanced.map(([k, f]) => inputFor(k, f)).join('')}</fieldset></details>`;
+  html += `<div class="actions"><button class="primary" type="submit">Score application</button><button class="secondary" type="button" id="reset">Reset</button></div>`;
+  $('#form').innerHTML = html;
+  $('#reset').onclick = () => { CURRENT_EXAMPLE = null; $('#example').value = ''; buildForm(); };
+}
+
+function formValues() {
+  const q = {};
+  for (const [k, f] of Object.entries(FIELDS)) {
+    const el = document.getElementById('f_' + k);
+    q[k] = f.type === 'bool' ? (el.checked ? 'yes' : 'no') : el.value;
+  }
+  return q;
+}
+
+function fillForm(app) {
+  for (const [k, f] of Object.entries(FIELDS)) {
+    const el = document.getElementById('f_' + k); if (!el) continue;
+    if (f.type === 'bool') el.checked = !!app[k];
+    else el.value = app[k] == null ? '' : app[k];
+  }
+}
+
+function scaleHTML(p) {
+  const pq = p.cutoffs, max = Math.max(0.4, pq.decline_if_pd_at_least * 2, p.probability_of_default * 1.15);
+  const x = v => Math.min(100, 100 * v / max);
+  const a = x(pq.review_if_pd_at_least), d = x(pq.decline_if_pd_at_least);
+  return `<div class="scale">
+      <div class="bar"><div style="width:${a}%;background:#8fcca9"></div><div style="width:${d - a}%;background:#f2c46d"></div><div style="flex:1;background:#ec9a90"></div></div>
+      <div class="pin" style="left:calc(${x(p.probability_of_default)}% - 1px)"><span>${pct(p.probability_of_default)}</span></div>
+    </div>
+    <div class="scale-labels"><span>0%</span><span>Review from ${pct(pq.review_if_pd_at_least)} · Decline from ${pct(pq.decline_if_pd_at_least)}</span><span>${pct(max, 0)}</span></div>`;
+}
+
+function driversHTML(list, colour, title) {
+  if (!list.length) return `<h3>${title}</h3><div class="muted">None of note.</div>`;
+  const m = Math.max(...list.map(d => Math.abs(d.impact_pct_points)), 0.01);
+  return `<h3>${title}</h3><table><tr><th>Factor</th><th>Applicant</th><th></th><th class="num">Effect</th></tr>` +
+    list.map(d => `<tr><td>${d.factor}</td><td class="muted">${d.applicant_value}</td>
+      <td style="width:28%"><div class="dbar" style="width:${100 * Math.abs(d.impact_pct_points) / m}%;background:${colour}"></div></td>
+      <td class="num">${d.impact_pct_points > 0 ? '+' : ''}${d.impact_pct_points.toFixed(1)} pts</td></tr>`).join('') + '</table>';
+}
+
+function render(r, url) {
+  const p = r.primary, s = r.second_opinion_without_fico;
+  let html = `<div class="banner ${r.decision}"><div><div class="dec">${r.decision}</div><div style="font-size:13px">${p.model}</div></div>
+      <div class="why">${p.decision_reason}</div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${pct(p.probability_of_default)}</div><div class="l">Probability of default</div><div class="s">average applicant ${pct(r.context.average_default_rate_test_period)}</div></div>
+      <div class="kpi"><div class="v">${p.risk_tier} · ${p.risk_tier_label}</div><div class="l">Risk tier (1–5)</div><div class="s">tier defaulted at ${pct(p.tier_default_rate_test)} on the test period</div></div>
+      <div class="kpi"><div class="v">${Math.round(p.riskier_than_pct_of_applicants)}%</div><div class="l">Riskier than this share of recent applicants</div></div>
+      <div class="kpi"><div class="v">${usd(p.expected_loss_usd)}</div><div class="l">Expected credit loss</div><div class="s">${p.expected_loss_pct_of_loan.toFixed(1)}% of ${usd(r.applicant.loan_amnt)} · PD × ${pct(r.context.loss_given_default, 0)} loss given default</div></div>
+    </div>
+    ${scaleHTML(p)}
+    <div class="cols">
+      <div>${driversHTML(p.top_risk_drivers, 'var(--risk)', 'What raises the risk')}</div>
+      <div>${driversHTML(p.top_protective_factors, 'var(--safe)', 'What lowers the risk')}</div>
+    </div>`;
+  if (s) html += `<h3>Second opinion: without FICO</h3><div>The application-data-only model (no FICO, no LC grade) gives
+      <b>${pct(s.probability_of_default)}</b> and would <b>${s.decision.toLowerCase()}</b>
+      ${s.decision === r.decision ? '— the two models agree.' : '— the models disagree; weigh the credit-score evidence before deciding.'}</div>`;
+  if (CURRENT_EXAMPLE) {
+    const bad = /Charged Off|Default/.test(CURRENT_EXAMPLE.actual_outcome);
+    html += `<div class="outcome"><b>What actually happened:</b> loan ${CURRENT_EXAMPLE.loan_id}, issued ${CURRENT_EXAMPLE.issued},
+      LC grade ${CURRENT_EXAMPLE.lc_grade_assigned} — <b style="color:${bad ? 'var(--decline)' : 'var(--approve)'}">${CURRENT_EXAMPLE.actual_outcome}</b>.</div>`;
+  }
+  if (r.notes.length) html += `<ul class="notes">${r.notes.map(n => `<li>${n}</li>`).join('')}</ul>`;
+  html += `<div class="apiurl muted">API call: <a href="${url}" target="_blank" rel="noopener">${url}</a></div>`;
+  $('#result').innerHTML = html;
+}
+
+async function submit(e) {
+  e && e.preventDefault();
+  const qs = new URLSearchParams(formValues()).toString();
+  const url = (API || location.origin) + '/api/score?' + qs;
+  $('#result').innerHTML = '<div class="placeholder">Scoring…</div>';
+  try { render(await getJSON('/api/score?' + qs), url); }
+  catch (err) { $('#result').innerHTML = `<div class="err"><b>Could not score this application.</b><br>${err.message}</div>`; }
+}
+
+function renderFacts(m) {
+  const f = m.models.app_fico, a = m.models.app, b = m.baselines_test_auc;
+  $('#facts').innerHTML = `
+    <div><b>${f.test_auc.toFixed(3)} / ${a.test_auc.toFixed(3)}</b>Test AUC with FICO / without FICO. For comparison, LC's own sub-grade alone ${b['LC sub-grade alone'].toFixed(3)}, FICO alone ${b['FICO alone'].toFixed(3)}.</div>
+    <div><b>${f.test_rule.rule_net_per_100.toFixed(2)} vs ${f.test_rule.approve_everyone_net_per_100.toFixed(2)}</b>Net $ per $100 lent on the test period: declining the riskiest ${pct(f.decline_share, 0)} vs approving everyone. Default rate of approved loans ${pct(f.test_rule.rule_default_rate)} vs ${pct(f.test_rule.approve_everyone_default_rate)}.</div>
+    <div><b>${m.n_test.toLocaleString()} loans</b>Validated out of time on loans issued ${m.test_period[0]} to ${m.test_period[1]}; trained on ${m.n_train.toLocaleString()} loans issued ${m.train_period[0]} to ${m.train_period[1]}.</div>`;
+}
+
+async function init() {
+  try {
+    const [schema, ex, model] = await Promise.all([getJSON('/api/schema'), getJSON('/api/examples'), getJSON('/api/model')]);
+    FIELDS = schema.fields; EXAMPLES = ex.examples; MODEL = model;
+    buildForm(); renderFacts(model);
+    $('#example').innerHTML += EXAMPLES.map((x, i) =>
+      `<option value="${i}">Loan ${x.loan_id} · ${usd(x.applicant.loan_amnt)} ${x.applicant.purpose.replace(/_/g, ' ')} · FICO ${x.applicant.fico}</option>`).join('');
+    $('#example').onchange = e => {
+      const x = EXAMPLES[e.target.value]; CURRENT_EXAMPLE = x || null;
+      if (x) { fillForm(x.applicant); submit(); }
+    };
+    $('#form').addEventListener('input', () => { CURRENT_EXAMPLE = null; $('#example').value = ''; });
+    $('#form').addEventListener('submit', submit);
+  } catch (err) {
+    $('#form').innerHTML = `<div class="err"><b>Cannot reach the API${API ? ' at ' + API : ''}.</b><br>${err.message}</div>`;
+    $('#facts').textContent = '';
+  }
+}
+init();
+</script>
+</body>
+</html>

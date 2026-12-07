@@ -1,0 +1,5 @@
+.venv/
+LoanStats.zip
+__pycache__/
+mp4_outputs/
+deck_numbers.json

@@ -1,0 +1,7 @@
+# What the API needs at run time (PythonAnywhere already has numpy and pandas).
+flask>=2.2
+numpy
+pandas
+xgboost>=3.0        # on PythonAnywhere install the small CPU-only build: pip install --user xgboost-cpu
+# Only for retraining (train_export.py):
+# scikit-learn
